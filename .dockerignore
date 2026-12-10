@@ -1,0 +1,7 @@
+.env
+reports/
+__pycache__/
+.pytest_cache/
+web/node_modules/
+.playwright-mcp/
+.venv/

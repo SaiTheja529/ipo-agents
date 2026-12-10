@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/* Proof desk theme: Indian stamp paper (sage), navy ink, violet stamp pad. */
+@theme {
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #e4ece0;
+  --color-card: #fbfcf8;
+  --color-card-alt: #f2f6ef;
+  --color-line: #c3d2c6;
+  --color-band: #a9c0b0;
+  --color-ink: #1b2740;
+  --color-muted: #3f4c64;
+  --color-brand: #5a3aa0;
+  --color-brand-dark: #3c2570;
+  --color-brand-soft: #eee9f7;
+  --color-good: #22603f;
+  --color-good-soft: #e2f1e7;
+  --color-bad: #a8202a;
+  --color-bad-soft: #fbeceb;
+  --color-warn: #7d5200;
+  --color-warn-soft: #fbf0d9;
+  --color-warn-line: #c49a3a;
+}
+
+@layer base {
+  html { background: var(--color-paper); }
+  body {
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 { overflow-wrap: break-word; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; border-radius: 4px; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+/* The two things Tailwind can't express neatly: rubber stamps and the "working" stripes. */
+@layer components {
+  .stamp { --tilt: -3deg; display: inline-block; color: var(--color-brand); transform: rotate(var(--tilt)); }
+  .stamp__ink {
+    display: inline-grid; justify-items: center; gap: 0.1rem;
+    padding: 0.45rem 0.8rem 0.5rem;
+    border: 2.5px solid currentColor; outline: 1px solid currentColor; outline-offset: -6px;
+    border-radius: 6px; background: var(--color-card); line-height: 1.2; text-align: center;
+  }
+  .stamp__ink small { font-size: 0.875rem; font-weight: 600; }
+  .stamp__ink b { font-size: 0.9375rem; font-weight: 800; overflow-wrap: anywhere; }
+  .stamp--round .stamp__ink {
+    width: 8.5rem; height: 8.5rem; align-content: center;
+    border-width: 4px; border-radius: 50%; outline-offset: -10px; outline-width: 1.5px;
+  }
+  .stamp--round .stamp__ink b { font-size: 2.5rem; line-height: 1; }
+  .stamp--land { animation: stamp-land 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+
+  .working-stripes {
+    background: repeating-linear-gradient(-45deg, var(--color-brand-soft) 0 8px, var(--color-card) 8px 16px);
+    background-size: 200% 100%;
+    animation: working 1.2s linear infinite;
+  }
+  .gmp-stripes { background: repeating-linear-gradient(-45deg, var(--color-brand) 0 4px, #8f76c9 4px 8px); }
+}
+
+@keyframes stamp-land {
+  0% { opacity: 0; transform: rotate(calc(var(--tilt) - 10deg)) scale(1.7); }
+  65% { opacity: 1; transform: rotate(var(--tilt)) scale(0.96); }
+  100% { opacity: 1; transform: rotate(var(--tilt)) scale(1); }
+}
+@keyframes working { to { background-position: -45px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
