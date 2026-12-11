@@ -1,4 +1,9 @@
-"""Local web API for the React app. Serve it on 127.0.0.1 only (see serve.py)."""
+"""Web API for the React app.
+
+Locally: serve it on 127.0.0.1 only (see serve.py). On a server, set APP_PASSWORD (every /api
+call must then send it in the X-App-Password header) and CORS_ORIGIN_REGEX (the website
+origins allowed to call it, e.g. https://.*ipo-agents\\.amplify\\.app)."""
+import hmac
 import json
 import os
 import random
@@ -8,8 +13,9 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -24,6 +30,24 @@ WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 CACHE_SECONDS = 300  # read the GMP page at most once every 5 minutes
 
 app = FastAPI(title="ipo-agents", docs_url=None, redoc_url=None)
+
+
+@app.middleware("http")
+async def require_password(request: Request, call_next):
+    """With APP_PASSWORD set, every /api call needs it in X-App-Password. Unset (local use): open."""
+    expected = os.environ.get("APP_PASSWORD", "")
+    if expected and request.url.path.startswith("/api") and request.method != "OPTIONS":
+        given = request.headers.get("x-app-password", "")
+        if not hmac.compare_digest(given.encode(), expected.encode()):
+            return JSONResponse({"detail": "Wrong or missing password."}, status_code=401)
+    return await call_next(request)
+
+
+# Added last, so it runs first: browsers' CORS pre-checks are answered before the password check,
+# and the 401 above still carries CORS headers so the website can read it.
+if os.environ.get("CORS_ORIGIN_REGEX"):
+    app.add_middleware(CORSMiddleware, allow_origin_regex=os.environ["CORS_ORIGIN_REGEX"],
+                       allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-App-Password"])
 
 _lock = threading.Lock()
 _runs: dict[str, dict] = {}

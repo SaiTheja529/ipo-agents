@@ -59,3 +59,35 @@ def test_live_page_failure_is_reported(client, monkeypatch):
     api._page_cache.clear()
     response = client.get("/api/ipos")
     assert response.status_code == 502 and "site down" in response.json()["detail"]
+
+
+def test_password_required_when_set(client, monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "s3cret")
+    assert client.get("/api/config").status_code == 401
+    assert client.get("/api/config", headers={"X-App-Password": "wrong"}).status_code == 401
+    assert client.get("/api/config", headers={"X-App-Password": "s3cret"}).status_code == 200
+
+
+def test_no_password_when_unset(client, monkeypatch):
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
+    assert client.get("/api/config").status_code == 200
+
+
+def test_cors_allows_only_matching_site(monkeypatch):
+    import importlib
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", r"https://.*ipo-agents\.amplify\.app")
+    monkeypatch.setenv("APP_PASSWORD", "s3cret")
+    fresh = importlib.reload(api)
+    try:
+        c = TestClient(fresh.app)
+        site = "https://abc--ipo-agents.amplify.app"
+        pre = c.options("/api/config", headers={"Origin": site, "Access-Control-Request-Method": "GET",
+                                                 "Access-Control-Request-Headers": "x-app-password"})
+        assert pre.status_code == 200 and pre.headers["access-control-allow-origin"] == site
+        denied = c.get("/api/config", headers={"Origin": site})
+        assert denied.status_code == 401 and denied.headers["access-control-allow-origin"] == site
+        other = c.get("/api/config", headers={"Origin": "https://evil.example", "X-App-Password": "s3cret"})
+        assert "access-control-allow-origin" not in other.headers
+    finally:
+        monkeypatch.delenv("CORS_ORIGIN_REGEX")
+        importlib.reload(api)
